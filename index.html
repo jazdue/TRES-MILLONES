@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stark Industries - Repulsor Tech</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #050505; font-family: 'Segoe UI', sans-serif; }
+        canvas { display: block; touch-action: none; }
+        #hud {
+            position: absolute; top: 20px; left: 20px; color: #00d4ff;
+            font-size: 10px; letter-spacing: 2px; pointer-events: none; opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <div id="hud">SISTEMA DE ARMAMENTO: ONLINE<br>ESTADO DEL NÚCLEO: ESTABLE</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        let mouse = { x: -100, y: -100, active: false };
+        let charge = 0;
+        let particles = [];
+        let messages = []; // Nueva lista para que los mensajes duren más
+
+        function init() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', init);
+        window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+        window.addEventListener('mousedown', () => { mouse.active = true; });
+        window.addEventListener('mouseup', shoot);
+        
+        window.addEventListener('touchstart', e => { 
+            mouse.active = true; 
+            mouse.x = e.touches[0].clientX; 
+            mouse.y = e.touches[0].clientY; 
+        });
+        window.addEventListener('touchend', shoot);
+        window.addEventListener('touchmove', e => {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+        });
+
+        function shoot() {
+            if (charge > 5) {
+                // Crear partículas explosivas
+                for (let i = 0; i < charge; i++) {
+                    particles.push({
+                        x: mouse.x, y: mouse.y,
+                        vx: (Math.random() - 0.5) * (charge / 3),
+                        vy: (Math.random() - 0.5) * (charge / 3),
+                        life: 1,
+                        size: Math.random() * 2 + 1
+                    });
+                }
+                
+                // CREAR EL MENSAJE (Ahora dura mucho más)
+                messages.push({
+                    x: mouse.x,
+                    y: mouse.y - 50,
+                    text: "TE AMO TRES MILLONES ❤",
+                    life: 2.0, // Duración aumentada (2 segundos aprox)
+                    opacity: 1.0
+                });
+            }
+            mouse.active = false;
+            charge = 0;
+        }
+
+        function draw() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+            ctx.fillRect(0, 0, w, h);
+
+            if (mouse.active) {
+                charge += 1.2;
+                if (charge > 50) charge = 50;
+
+                // Efecto de carga
+                ctx.strokeStyle = "#00d4ff";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(mouse.x, mouse.y, charge + 5, 0, Math.PI * 2);
+                ctx.stroke();
+
+                let grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, charge);
+                grad.addColorStop(0, "#fff");
+                grad.addColorStop(0.4, "#00d4ff");
+                grad.addColorStop(1, "transparent");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(mouse.x, mouse.y, charge, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Dibujar partículas rápidas
+            particles.forEach((p, i) => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.life})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                p.x += p.vx; p.y += p.vy;
+                p.life -= 0.03;
+                if (p.life <= 0) particles.splice(i, 1);
+            });
+
+            // --- NUEVA LÓGICA DE MENSAJES (MÁS LENTOS) ---
+            messages.forEach((m, i) => {
+                ctx.font = "bold 24px 'Segoe UI', sans-serif";
+                ctx.fillStyle = `rgba(0, 212, 255, ${m.life})`;
+                ctx.textAlign = "center";
+                
+                // Brillo suave para el texto
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#00d4ff";
+                ctx.fillText(m.text, m.x, m.y);
+                ctx.shadowBlur = 0;
+
+                m.y -= 0.5; // El mensaje sube un poquito suavemente
+                m.life -= 0.008; // Se desvanece MUCHO más lento que las partículas
+
+                if (m.life <= 0) messages.splice(i, 1);
+            });
+
+            // HUD Puntero
+            ctx.strokeStyle = "rgba(0, 212, 255, 0.2)";
+            ctx.beginPath();
+            ctx.moveTo(mouse.x - 15, mouse.y); ctx.lineTo(mouse.x + 15, mouse.y);
+            ctx.moveTo(mouse.x, mouse.y - 15); ctx.lineTo(mouse.x, mouse.y + 15);
+            ctx.stroke();
+
+            requestAnimationFrame(draw);
+        }
+
+        init();
+        draw();
+    </script>
+</body>
+</html>
